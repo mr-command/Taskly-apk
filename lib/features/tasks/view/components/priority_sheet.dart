@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:the_best_todo/core/database/app_database.dart';
 import 'package:the_best_todo/features/priority/model/priority.dart';
+import 'package:the_best_todo/features/reminders/reminder_format.dart';
+import 'package:the_best_todo/features/reminders/reminder_widgets.dart';
 import 'package:the_best_todo/features/tasks/data/task_repository.dart';
 
 /// Quick actions on a single task: priority (one tap), rename, delete.
@@ -60,6 +62,32 @@ class _TaskActionsSheet extends ConsumerWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8),
             child: Column(
               children: [
+                SizedBox(
+                  width: double.infinity,
+                  height: 44,
+                  child: TextButton.icon(
+                    onPressed: task.isCompleted
+                        ? null
+                        : () => editTaskReminder(context, ref, task),
+                    icon: Icon(
+                      task.reminderAt == null
+                          ? Icons.notifications_none_rounded
+                          : Icons.notifications_active_outlined,
+                      size: 18,
+                    ),
+                    label: Text(
+                      task.reminderAt == null
+                          ? 'Set reminder'
+                          : 'Reminder · ${formatReminder(DateTime.fromMillisecondsSinceEpoch(task.reminderAt!))}',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                    style: TextButton.styleFrom(
+                      foregroundColor: theme.colorScheme.onSurface,
+                      alignment: Alignment.centerLeft,
+                    ),
+                  ),
+                ),
                 SizedBox(
                   width: double.infinity,
                   height: 44,

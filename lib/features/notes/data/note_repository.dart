@@ -13,8 +13,15 @@ class NoteRepository {
   Future<void> add({
     required String title,
     required String content,
+    int color = 0,
   }) {
-    return _db.createNote(title, content);
+    return _db.createNote(title, content, color: color);
+  }
+
+  Future<void> update(NoteData note) {
+    return _db.updateNote(
+      note.copyWith(updatedAt: DateTime.now().millisecondsSinceEpoch),
+    );
   }
 
   Future<void> delete(int id) => _db.deleteNote(id);

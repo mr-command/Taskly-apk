@@ -4,7 +4,10 @@ import 'package:the_best_todo/core/theme/taskly_colors.dart';
 import 'package:the_best_todo/features/category/data/category_repository.dart';
 import 'package:the_best_todo/features/category/model/category_palette.dart';
 import 'package:the_best_todo/features/notes/data/note_repository.dart';
+import 'package:the_best_todo/features/notes/view/components/note_color_picker.dart';
 import 'package:the_best_todo/features/priority/model/priority.dart';
+import 'package:the_best_todo/features/reminders/reminder_format.dart';
+import 'package:the_best_todo/features/reminders/reminder_picker.dart';
 import 'package:the_best_todo/features/tasks/data/task_repository.dart';
 
 /// Center nav button target: one sheet, Task and Note side by side.
@@ -35,6 +38,8 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
 
   TaskPriority _priority = TaskPriority.medium;
   int? _categoryId;
+  DateTime? _reminderAt;
+  int _noteColor = 0;
 
   @override
   void dispose() {
@@ -48,6 +53,7 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
     _taskController.clear();
     _priority = TaskPriority.medium;
     _categoryId = null;
+    _reminderAt = null;
   }
 
   @override
@@ -163,6 +169,70 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
                       ),
                   ],
                 ),
+                const SizedBox(height: 16),
+                Text(
+                  'Reminder',
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                InkWell(
+                  borderRadius: BorderRadius.circular(8),
+                  onTap: _pickReminder,
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 11,
+                    ),
+                    decoration: BoxDecoration(
+                      color: colors.surfaceMuted,
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Row(
+                      children: [
+                        Icon(
+                          Icons.notifications_none_rounded,
+                          size: 18,
+                          color: _reminderAt == null
+                              ? colors.textSecondary
+                              : colors.accent,
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: Text(
+                            _reminderAt == null
+                                ? 'No reminder'
+                                : formatReminder(_reminderAt!),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              fontWeight: FontWeight.w500,
+                              color: _reminderAt == null
+                                  ? colors.textSecondary
+                                  : theme.colorScheme.onSurface,
+                            ),
+                          ),
+                        ),
+                        if (_reminderAt != null)
+                          GestureDetector(
+                            onTap: () =>
+                                setState(() => _reminderAt = null),
+                            child: Icon(
+                              Icons.close_rounded,
+                              size: 16,
+                              color: colors.textSecondary,
+                            ),
+                          )
+                        else
+                          Icon(
+                            Icons.chevron_right_rounded,
+                            size: 18,
+                            color: colors.textSecondary,
+                          ),
+                      ],
+                    ),
+                  ),
+                ),
                 const SizedBox(height: 20),
                 SizedBox(
                   width: double.infinity,
@@ -204,7 +274,7 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
                   textCapitalization: TextCapitalization.sentences,
                   style: theme.textTheme.bodyMedium,
                   decoration: InputDecoration(
-                    labelText: 'Note content',
+                    labelText: 'Note content (Markdown)',
                     alignLabelWithHint: true,
                     filled: true,
                     fillColor: colors.surfaceMuted,
@@ -217,6 +287,17 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
                       borderSide: BorderSide(color: colors.accent),
                     ),
                   ),
+                ),
+                const SizedBox(height: 12),
+                Text(
+                  'Color',
+                  style: theme.textTheme.bodySmall
+                      ?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                const SizedBox(height: 8),
+                NoteColorPicker(
+                  selected: _noteColor,
+                  onSelected: (value) => setState(() => _noteColor = value),
                 ),
                 const SizedBox(height: 20),
                 SizedBox(
@@ -247,9 +328,16 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
           title: title,
           priority: _priority,
           categoryId: _categoryId,
+          reminderAt: _reminderAt,
         );
 
     setState(_resetTaskInputs);
+  }
+
+  Future<void> _pickReminder() async {
+    final choice = await showReminderPicker(context, initial: _reminderAt);
+    if (choice == null || !mounted) return;
+    setState(() => _reminderAt = choice.value);
   }
 
   Future<void> _saveNote() async {
@@ -260,9 +348,11 @@ class _QuickAddSheetState extends ConsumerState<_QuickAddSheet> {
     await ref.read(noteRepositoryProvider).add(
           title: title,
           content: content,
+          color: _noteColor,
         );
     _noteTitleController.clear();
     _noteContentController.clear();
+    _noteColor = 0;
 
     if (!mounted) return;
     Navigator.pop(context);

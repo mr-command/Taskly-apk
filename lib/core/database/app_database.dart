@@ -17,6 +17,9 @@ class Task extends Table {
   IntColumn get categoryId => integer().nullable()();
   IntColumn get createdAt => integer().withDefault(const Constant(0))();
   IntColumn get completedAt => integer().nullable()();
+
+  /// Epoch milliseconds of the local notification, or null when unset.
+  IntColumn get reminderAt => integer().nullable()();
 }
 
 class Note extends Table {
@@ -24,6 +27,10 @@ class Note extends Table {
   TextColumn get title => text()();
   TextColumn get content => text()();
   IntColumn get createdAt => integer().withDefault(const Constant(0))();
+
+  /// Index into the per-note accent palette (0 = default graphite).
+  IntColumn get color => integer().withDefault(const Constant(0))();
+  IntColumn get updatedAt => integer().withDefault(const Constant(0))();
 }
 
 /// Icon is stored as a string key resolved through [categoryIconRegistry].
@@ -41,7 +48,7 @@ class AppDatabase extends _$AppDatabase {
     : super(driftDatabase(name: 'task_db', native: const DriftNativeOptions()));
 
   @override
-  int get schemaVersion => 4;
+  int get schemaVersion => 6;
 
   @override
   MigrationStrategy get migration => MigrationStrategy(
@@ -97,6 +104,25 @@ class AppDatabase extends _$AppDatabase {
           await customStatement(
             'UPDATE note SET created_at = id * 86400000 WHERE created_at = 0',
           );
+        }
+      }
+      if (from < 5) {
+        if (await _tableExists('task') &&
+            !await _columnExists('task', 'reminder_at')) {
+          await m.addColumn(task, task.reminderAt);
+        }
+      }
+      if (from < 6) {
+        if (await _tableExists('note')) {
+          if (!await _columnExists('note', 'color')) {
+            await m.addColumn(note, note.color);
+          }
+          if (!await _columnExists('note', 'updated_at')) {
+            await m.addColumn(note, note.updatedAt);
+            await customStatement(
+              'UPDATE note SET updated_at = created_at WHERE updated_at = 0',
+            );
+          }
         }
       }
     },
@@ -159,14 +185,33 @@ class AppDatabase extends _$AppDatabase {
 
   // ----------- Note ------------
 
-  Future<int> createNote(String title, String content) {
-    return into(
-      note,
-    ).insert(NoteCompanion.insert(title: title, content: content));
+  Future<int> createNote(
+    String title,
+    String content, {
+    int color = 0,
+  }) {
+    final now = DateTime.now().millisecondsSinceEpoch;
+    return into(note).insert(
+      NoteCompanion.insert(
+        title: title,
+        content: content,
+        createdAt: Value(now),
+        color: Value(color),
+        updatedAt: Value(now),
+      ),
+    );
   }
 
   Stream<List<NoteData>> selectNotes() {
-    return select(note).watch();
+    return (select(note)..orderBy([
+          (n) => OrderingTerm.desc(n.updatedAt),
+          (n) => OrderingTerm.desc(n.id),
+        ]))
+        .watch();
+  }
+
+  Future<bool> updateNote(NoteData noteData) {
+    return update(note).replace(noteData);
   }
 
   Future<int> deleteNote(int id) async {

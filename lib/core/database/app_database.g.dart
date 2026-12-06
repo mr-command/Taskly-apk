@@ -90,6 +90,17 @@ class $TaskTable extends Task with TableInfo<$TaskTable, TaskData> {
     type: DriftSqlType.int,
     requiredDuringInsert: false,
   );
+  static const VerificationMeta _reminderAtMeta = const VerificationMeta(
+    'reminderAt',
+  );
+  @override
+  late final GeneratedColumn<int> reminderAt = GeneratedColumn<int>(
+    'reminder_at',
+    aliasedName,
+    true,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+  );
   @override
   List<GeneratedColumn> get $columns => [
     id,
@@ -99,6 +110,7 @@ class $TaskTable extends Task with TableInfo<$TaskTable, TaskData> {
     categoryId,
     createdAt,
     completedAt,
+    reminderAt,
   ];
   @override
   String get aliasedName => _alias ?? actualTableName;
@@ -161,6 +173,12 @@ class $TaskTable extends Task with TableInfo<$TaskTable, TaskData> {
         ),
       );
     }
+    if (data.containsKey('reminder_at')) {
+      context.handle(
+        _reminderAtMeta,
+        reminderAt.isAcceptableOrUnknown(data['reminder_at']!, _reminderAtMeta),
+      );
+    }
     return context;
   }
 
@@ -198,6 +216,10 @@ class $TaskTable extends Task with TableInfo<$TaskTable, TaskData> {
         DriftSqlType.int,
         data['${effectivePrefix}completed_at'],
       ),
+      reminderAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}reminder_at'],
+      ),
     );
   }
 
@@ -215,6 +237,9 @@ class TaskData extends DataClass implements Insertable<TaskData> {
   final int? categoryId;
   final int createdAt;
   final int? completedAt;
+
+  /// Epoch milliseconds of the local notification, or null when unset.
+  final int? reminderAt;
   const TaskData({
     required this.id,
     required this.title,
@@ -223,6 +248,7 @@ class TaskData extends DataClass implements Insertable<TaskData> {
     this.categoryId,
     required this.createdAt,
     this.completedAt,
+    this.reminderAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -237,6 +263,9 @@ class TaskData extends DataClass implements Insertable<TaskData> {
     map['created_at'] = Variable<int>(createdAt);
     if (!nullToAbsent || completedAt != null) {
       map['completed_at'] = Variable<int>(completedAt);
+    }
+    if (!nullToAbsent || reminderAt != null) {
+      map['reminder_at'] = Variable<int>(reminderAt);
     }
     return map;
   }
@@ -254,6 +283,9 @@ class TaskData extends DataClass implements Insertable<TaskData> {
       completedAt: completedAt == null && nullToAbsent
           ? const Value.absent()
           : Value(completedAt),
+      reminderAt: reminderAt == null && nullToAbsent
+          ? const Value.absent()
+          : Value(reminderAt),
     );
   }
 
@@ -270,6 +302,7 @@ class TaskData extends DataClass implements Insertable<TaskData> {
       categoryId: serializer.fromJson<int?>(json['categoryId']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
       completedAt: serializer.fromJson<int?>(json['completedAt']),
+      reminderAt: serializer.fromJson<int?>(json['reminderAt']),
     );
   }
   @override
@@ -283,6 +316,7 @@ class TaskData extends DataClass implements Insertable<TaskData> {
       'categoryId': serializer.toJson<int?>(categoryId),
       'createdAt': serializer.toJson<int>(createdAt),
       'completedAt': serializer.toJson<int?>(completedAt),
+      'reminderAt': serializer.toJson<int?>(reminderAt),
     };
   }
 
@@ -294,6 +328,7 @@ class TaskData extends DataClass implements Insertable<TaskData> {
     Value<int?> categoryId = const Value.absent(),
     int? createdAt,
     Value<int?> completedAt = const Value.absent(),
+    Value<int?> reminderAt = const Value.absent(),
   }) => TaskData(
     id: id ?? this.id,
     title: title ?? this.title,
@@ -302,6 +337,7 @@ class TaskData extends DataClass implements Insertable<TaskData> {
     categoryId: categoryId.present ? categoryId.value : this.categoryId,
     createdAt: createdAt ?? this.createdAt,
     completedAt: completedAt.present ? completedAt.value : this.completedAt,
+    reminderAt: reminderAt.present ? reminderAt.value : this.reminderAt,
   );
   TaskData copyWithCompanion(TaskCompanion data) {
     return TaskData(
@@ -318,6 +354,9 @@ class TaskData extends DataClass implements Insertable<TaskData> {
       completedAt: data.completedAt.present
           ? data.completedAt.value
           : this.completedAt,
+      reminderAt: data.reminderAt.present
+          ? data.reminderAt.value
+          : this.reminderAt,
     );
   }
 
@@ -330,7 +369,8 @@ class TaskData extends DataClass implements Insertable<TaskData> {
           ..write('priority: $priority, ')
           ..write('categoryId: $categoryId, ')
           ..write('createdAt: $createdAt, ')
-          ..write('completedAt: $completedAt')
+          ..write('completedAt: $completedAt, ')
+          ..write('reminderAt: $reminderAt')
           ..write(')'))
         .toString();
   }
@@ -344,6 +384,7 @@ class TaskData extends DataClass implements Insertable<TaskData> {
     categoryId,
     createdAt,
     completedAt,
+    reminderAt,
   );
   @override
   bool operator ==(Object other) =>
@@ -355,7 +396,8 @@ class TaskData extends DataClass implements Insertable<TaskData> {
           other.priority == this.priority &&
           other.categoryId == this.categoryId &&
           other.createdAt == this.createdAt &&
-          other.completedAt == this.completedAt);
+          other.completedAt == this.completedAt &&
+          other.reminderAt == this.reminderAt);
 }
 
 class TaskCompanion extends UpdateCompanion<TaskData> {
@@ -366,6 +408,7 @@ class TaskCompanion extends UpdateCompanion<TaskData> {
   final Value<int?> categoryId;
   final Value<int> createdAt;
   final Value<int?> completedAt;
+  final Value<int?> reminderAt;
   const TaskCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
@@ -374,6 +417,7 @@ class TaskCompanion extends UpdateCompanion<TaskData> {
     this.categoryId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.reminderAt = const Value.absent(),
   });
   TaskCompanion.insert({
     this.id = const Value.absent(),
@@ -383,6 +427,7 @@ class TaskCompanion extends UpdateCompanion<TaskData> {
     this.categoryId = const Value.absent(),
     this.createdAt = const Value.absent(),
     this.completedAt = const Value.absent(),
+    this.reminderAt = const Value.absent(),
   }) : title = Value(title),
        isCompleted = Value(isCompleted);
   static Insertable<TaskData> custom({
@@ -393,6 +438,7 @@ class TaskCompanion extends UpdateCompanion<TaskData> {
     Expression<int>? categoryId,
     Expression<int>? createdAt,
     Expression<int>? completedAt,
+    Expression<int>? reminderAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
@@ -402,6 +448,7 @@ class TaskCompanion extends UpdateCompanion<TaskData> {
       if (categoryId != null) 'category_id': categoryId,
       if (createdAt != null) 'created_at': createdAt,
       if (completedAt != null) 'completed_at': completedAt,
+      if (reminderAt != null) 'reminder_at': reminderAt,
     });
   }
 
@@ -413,6 +460,7 @@ class TaskCompanion extends UpdateCompanion<TaskData> {
     Value<int?>? categoryId,
     Value<int>? createdAt,
     Value<int?>? completedAt,
+    Value<int?>? reminderAt,
   }) {
     return TaskCompanion(
       id: id ?? this.id,
@@ -422,6 +470,7 @@ class TaskCompanion extends UpdateCompanion<TaskData> {
       categoryId: categoryId ?? this.categoryId,
       createdAt: createdAt ?? this.createdAt,
       completedAt: completedAt ?? this.completedAt,
+      reminderAt: reminderAt ?? this.reminderAt,
     );
   }
 
@@ -449,6 +498,9 @@ class TaskCompanion extends UpdateCompanion<TaskData> {
     if (completedAt.present) {
       map['completed_at'] = Variable<int>(completedAt.value);
     }
+    if (reminderAt.present) {
+      map['reminder_at'] = Variable<int>(reminderAt.value);
+    }
     return map;
   }
 
@@ -461,7 +513,8 @@ class TaskCompanion extends UpdateCompanion<TaskData> {
           ..write('priority: $priority, ')
           ..write('categoryId: $categoryId, ')
           ..write('createdAt: $createdAt, ')
-          ..write('completedAt: $completedAt')
+          ..write('completedAt: $completedAt, ')
+          ..write('reminderAt: $reminderAt')
           ..write(')'))
         .toString();
   }
@@ -517,8 +570,37 @@ class $NoteTable extends Note with TableInfo<$NoteTable, NoteData> {
     requiredDuringInsert: false,
     defaultValue: const Constant(0),
   );
+  static const VerificationMeta _colorMeta = const VerificationMeta('color');
   @override
-  List<GeneratedColumn> get $columns => [id, title, content, createdAt];
+  late final GeneratedColumn<int> color = GeneratedColumn<int>(
+    'color',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  static const VerificationMeta _updatedAtMeta = const VerificationMeta(
+    'updatedAt',
+  );
+  @override
+  late final GeneratedColumn<int> updatedAt = GeneratedColumn<int>(
+    'updated_at',
+    aliasedName,
+    false,
+    type: DriftSqlType.int,
+    requiredDuringInsert: false,
+    defaultValue: const Constant(0),
+  );
+  @override
+  List<GeneratedColumn> get $columns => [
+    id,
+    title,
+    content,
+    createdAt,
+    color,
+    updatedAt,
+  ];
   @override
   String get aliasedName => _alias ?? actualTableName;
   @override
@@ -556,6 +638,18 @@ class $NoteTable extends Note with TableInfo<$NoteTable, NoteData> {
         createdAt.isAcceptableOrUnknown(data['created_at']!, _createdAtMeta),
       );
     }
+    if (data.containsKey('color')) {
+      context.handle(
+        _colorMeta,
+        color.isAcceptableOrUnknown(data['color']!, _colorMeta),
+      );
+    }
+    if (data.containsKey('updated_at')) {
+      context.handle(
+        _updatedAtMeta,
+        updatedAt.isAcceptableOrUnknown(data['updated_at']!, _updatedAtMeta),
+      );
+    }
     return context;
   }
 
@@ -581,6 +675,14 @@ class $NoteTable extends Note with TableInfo<$NoteTable, NoteData> {
         DriftSqlType.int,
         data['${effectivePrefix}created_at'],
       )!,
+      color: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}color'],
+      )!,
+      updatedAt: attachedDatabase.typeMapping.read(
+        DriftSqlType.int,
+        data['${effectivePrefix}updated_at'],
+      )!,
     );
   }
 
@@ -595,11 +697,17 @@ class NoteData extends DataClass implements Insertable<NoteData> {
   final String title;
   final String content;
   final int createdAt;
+
+  /// Index into the per-note accent palette (0 = default graphite).
+  final int color;
+  final int updatedAt;
   const NoteData({
     required this.id,
     required this.title,
     required this.content,
     required this.createdAt,
+    required this.color,
+    required this.updatedAt,
   });
   @override
   Map<String, Expression> toColumns(bool nullToAbsent) {
@@ -608,6 +716,8 @@ class NoteData extends DataClass implements Insertable<NoteData> {
     map['title'] = Variable<String>(title);
     map['content'] = Variable<String>(content);
     map['created_at'] = Variable<int>(createdAt);
+    map['color'] = Variable<int>(color);
+    map['updated_at'] = Variable<int>(updatedAt);
     return map;
   }
 
@@ -617,6 +727,8 @@ class NoteData extends DataClass implements Insertable<NoteData> {
       title: Value(title),
       content: Value(content),
       createdAt: Value(createdAt),
+      color: Value(color),
+      updatedAt: Value(updatedAt),
     );
   }
 
@@ -630,6 +742,8 @@ class NoteData extends DataClass implements Insertable<NoteData> {
       title: serializer.fromJson<String>(json['title']),
       content: serializer.fromJson<String>(json['content']),
       createdAt: serializer.fromJson<int>(json['createdAt']),
+      color: serializer.fromJson<int>(json['color']),
+      updatedAt: serializer.fromJson<int>(json['updatedAt']),
     );
   }
   @override
@@ -640,6 +754,8 @@ class NoteData extends DataClass implements Insertable<NoteData> {
       'title': serializer.toJson<String>(title),
       'content': serializer.toJson<String>(content),
       'createdAt': serializer.toJson<int>(createdAt),
+      'color': serializer.toJson<int>(color),
+      'updatedAt': serializer.toJson<int>(updatedAt),
     };
   }
 
@@ -648,11 +764,15 @@ class NoteData extends DataClass implements Insertable<NoteData> {
     String? title,
     String? content,
     int? createdAt,
+    int? color,
+    int? updatedAt,
   }) => NoteData(
     id: id ?? this.id,
     title: title ?? this.title,
     content: content ?? this.content,
     createdAt: createdAt ?? this.createdAt,
+    color: color ?? this.color,
+    updatedAt: updatedAt ?? this.updatedAt,
   );
   NoteData copyWithCompanion(NoteCompanion data) {
     return NoteData(
@@ -660,6 +780,8 @@ class NoteData extends DataClass implements Insertable<NoteData> {
       title: data.title.present ? data.title.value : this.title,
       content: data.content.present ? data.content.value : this.content,
       createdAt: data.createdAt.present ? data.createdAt.value : this.createdAt,
+      color: data.color.present ? data.color.value : this.color,
+      updatedAt: data.updatedAt.present ? data.updatedAt.value : this.updatedAt,
     );
   }
 
@@ -669,13 +791,16 @@ class NoteData extends DataClass implements Insertable<NoteData> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('content: $content, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('color: $color, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
 
   @override
-  int get hashCode => Object.hash(id, title, content, createdAt);
+  int get hashCode =>
+      Object.hash(id, title, content, createdAt, color, updatedAt);
   @override
   bool operator ==(Object other) =>
       identical(this, other) ||
@@ -683,7 +808,9 @@ class NoteData extends DataClass implements Insertable<NoteData> {
           other.id == this.id &&
           other.title == this.title &&
           other.content == this.content &&
-          other.createdAt == this.createdAt);
+          other.createdAt == this.createdAt &&
+          other.color == this.color &&
+          other.updatedAt == this.updatedAt);
 }
 
 class NoteCompanion extends UpdateCompanion<NoteData> {
@@ -691,17 +818,23 @@ class NoteCompanion extends UpdateCompanion<NoteData> {
   final Value<String> title;
   final Value<String> content;
   final Value<int> createdAt;
+  final Value<int> color;
+  final Value<int> updatedAt;
   const NoteCompanion({
     this.id = const Value.absent(),
     this.title = const Value.absent(),
     this.content = const Value.absent(),
     this.createdAt = const Value.absent(),
+    this.color = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   });
   NoteCompanion.insert({
     this.id = const Value.absent(),
     required String title,
     required String content,
     this.createdAt = const Value.absent(),
+    this.color = const Value.absent(),
+    this.updatedAt = const Value.absent(),
   }) : title = Value(title),
        content = Value(content);
   static Insertable<NoteData> custom({
@@ -709,12 +842,16 @@ class NoteCompanion extends UpdateCompanion<NoteData> {
     Expression<String>? title,
     Expression<String>? content,
     Expression<int>? createdAt,
+    Expression<int>? color,
+    Expression<int>? updatedAt,
   }) {
     return RawValuesInsertable({
       if (id != null) 'id': id,
       if (title != null) 'title': title,
       if (content != null) 'content': content,
       if (createdAt != null) 'created_at': createdAt,
+      if (color != null) 'color': color,
+      if (updatedAt != null) 'updated_at': updatedAt,
     });
   }
 
@@ -723,12 +860,16 @@ class NoteCompanion extends UpdateCompanion<NoteData> {
     Value<String>? title,
     Value<String>? content,
     Value<int>? createdAt,
+    Value<int>? color,
+    Value<int>? updatedAt,
   }) {
     return NoteCompanion(
       id: id ?? this.id,
       title: title ?? this.title,
       content: content ?? this.content,
       createdAt: createdAt ?? this.createdAt,
+      color: color ?? this.color,
+      updatedAt: updatedAt ?? this.updatedAt,
     );
   }
 
@@ -747,6 +888,12 @@ class NoteCompanion extends UpdateCompanion<NoteData> {
     if (createdAt.present) {
       map['created_at'] = Variable<int>(createdAt.value);
     }
+    if (color.present) {
+      map['color'] = Variable<int>(color.value);
+    }
+    if (updatedAt.present) {
+      map['updated_at'] = Variable<int>(updatedAt.value);
+    }
     return map;
   }
 
@@ -756,7 +903,9 @@ class NoteCompanion extends UpdateCompanion<NoteData> {
           ..write('id: $id, ')
           ..write('title: $title, ')
           ..write('content: $content, ')
-          ..write('createdAt: $createdAt')
+          ..write('createdAt: $createdAt, ')
+          ..write('color: $color, ')
+          ..write('updatedAt: $updatedAt')
           ..write(')'))
         .toString();
   }
@@ -1145,6 +1294,7 @@ typedef $$TaskTableCreateCompanionBuilder =
       Value<int?> categoryId,
       Value<int> createdAt,
       Value<int?> completedAt,
+      Value<int?> reminderAt,
     });
 typedef $$TaskTableUpdateCompanionBuilder =
     TaskCompanion Function({
@@ -1155,6 +1305,7 @@ typedef $$TaskTableUpdateCompanionBuilder =
       Value<int?> categoryId,
       Value<int> createdAt,
       Value<int?> completedAt,
+      Value<int?> reminderAt,
     });
 
 class $$TaskTableFilterComposer extends Composer<_$AppDatabase, $TaskTable> {
@@ -1197,6 +1348,11 @@ class $$TaskTableFilterComposer extends Composer<_$AppDatabase, $TaskTable> {
 
   ColumnFilters<int> get completedAt => $composableBuilder(
     column: $table.completedAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get reminderAt => $composableBuilder(
+    column: $table.reminderAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1243,6 +1399,11 @@ class $$TaskTableOrderingComposer extends Composer<_$AppDatabase, $TaskTable> {
     column: $table.completedAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get reminderAt => $composableBuilder(
+    column: $table.reminderAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$TaskTableAnnotationComposer
@@ -1278,6 +1439,11 @@ class $$TaskTableAnnotationComposer
 
   GeneratedColumn<int> get completedAt => $composableBuilder(
     column: $table.completedAt,
+    builder: (column) => column,
+  );
+
+  GeneratedColumn<int> get reminderAt => $composableBuilder(
+    column: $table.reminderAt,
     builder: (column) => column,
   );
 }
@@ -1317,6 +1483,7 @@ class $$TaskTableTableManager
                 Value<int?> categoryId = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int?> completedAt = const Value.absent(),
+                Value<int?> reminderAt = const Value.absent(),
               }) => TaskCompanion(
                 id: id,
                 title: title,
@@ -1325,6 +1492,7 @@ class $$TaskTableTableManager
                 categoryId: categoryId,
                 createdAt: createdAt,
                 completedAt: completedAt,
+                reminderAt: reminderAt,
               ),
           createCompanionCallback:
               ({
@@ -1335,6 +1503,7 @@ class $$TaskTableTableManager
                 Value<int?> categoryId = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
                 Value<int?> completedAt = const Value.absent(),
+                Value<int?> reminderAt = const Value.absent(),
               }) => TaskCompanion.insert(
                 id: id,
                 title: title,
@@ -1343,6 +1512,7 @@ class $$TaskTableTableManager
                 categoryId: categoryId,
                 createdAt: createdAt,
                 completedAt: completedAt,
+                reminderAt: reminderAt,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))
@@ -1372,6 +1542,8 @@ typedef $$NoteTableCreateCompanionBuilder =
       required String title,
       required String content,
       Value<int> createdAt,
+      Value<int> color,
+      Value<int> updatedAt,
     });
 typedef $$NoteTableUpdateCompanionBuilder =
     NoteCompanion Function({
@@ -1379,6 +1551,8 @@ typedef $$NoteTableUpdateCompanionBuilder =
       Value<String> title,
       Value<String> content,
       Value<int> createdAt,
+      Value<int> color,
+      Value<int> updatedAt,
     });
 
 class $$NoteTableFilterComposer extends Composer<_$AppDatabase, $NoteTable> {
@@ -1406,6 +1580,16 @@ class $$NoteTableFilterComposer extends Composer<_$AppDatabase, $NoteTable> {
 
   ColumnFilters<int> get createdAt => $composableBuilder(
     column: $table.createdAt,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnFilters(column),
+  );
+
+  ColumnFilters<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
     builder: (column) => ColumnFilters(column),
   );
 }
@@ -1437,6 +1621,16 @@ class $$NoteTableOrderingComposer extends Composer<_$AppDatabase, $NoteTable> {
     column: $table.createdAt,
     builder: (column) => ColumnOrderings(column),
   );
+
+  ColumnOrderings<int> get color => $composableBuilder(
+    column: $table.color,
+    builder: (column) => ColumnOrderings(column),
+  );
+
+  ColumnOrderings<int> get updatedAt => $composableBuilder(
+    column: $table.updatedAt,
+    builder: (column) => ColumnOrderings(column),
+  );
 }
 
 class $$NoteTableAnnotationComposer
@@ -1459,6 +1653,12 @@ class $$NoteTableAnnotationComposer
 
   GeneratedColumn<int> get createdAt =>
       $composableBuilder(column: $table.createdAt, builder: (column) => column);
+
+  GeneratedColumn<int> get color =>
+      $composableBuilder(column: $table.color, builder: (column) => column);
+
+  GeneratedColumn<int> get updatedAt =>
+      $composableBuilder(column: $table.updatedAt, builder: (column) => column);
 }
 
 class $$NoteTableTableManager
@@ -1493,11 +1693,15 @@ class $$NoteTableTableManager
                 Value<String> title = const Value.absent(),
                 Value<String> content = const Value.absent(),
                 Value<int> createdAt = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => NoteCompanion(
                 id: id,
                 title: title,
                 content: content,
                 createdAt: createdAt,
+                color: color,
+                updatedAt: updatedAt,
               ),
           createCompanionCallback:
               ({
@@ -1505,11 +1709,15 @@ class $$NoteTableTableManager
                 required String title,
                 required String content,
                 Value<int> createdAt = const Value.absent(),
+                Value<int> color = const Value.absent(),
+                Value<int> updatedAt = const Value.absent(),
               }) => NoteCompanion.insert(
                 id: id,
                 title: title,
                 content: content,
                 createdAt: createdAt,
+                color: color,
+                updatedAt: updatedAt,
               ),
           withReferenceMapper: (p0) => p0
               .map((e) => (e.readTable(table), BaseReferences(db, table, e)))

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:solar_icons/solar_icons.dart';
 import 'package:the_best_todo/core/animation/reveal.dart';
@@ -6,6 +7,7 @@ import 'package:the_best_todo/core/database/app_database.dart';
 import 'package:the_best_todo/core/navigation/nav_state.dart';
 import 'package:the_best_todo/core/theme/taskly_colors.dart';
 import 'package:the_best_todo/core/theme/theme_provider.dart';
+import 'package:the_best_todo/features/backup/backup_sheet.dart';
 import 'package:the_best_todo/features/category/data/category_repository.dart';
 import 'package:the_best_todo/features/category/model/category_palette.dart';
 import 'package:the_best_todo/features/category/view_model/category_navigation.dart';
@@ -57,7 +59,7 @@ class _Header extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final colors = theme.extension<TasklyColors>()!;
-    final themeMode = ref.read(isDarkModeProvider);
+    final isDark = theme.brightness == Brightness.dark;
 
     return Padding(
       padding: const EdgeInsets.only(right: 16),
@@ -84,25 +86,25 @@ class _Header extends ConsumerWidget {
             ),
           ),
           IconButton(
-            tooltip: 'Toggle theme',
-            onPressed: () => _toggleTheme(ref),
+            tooltip: 'Backup & restore',
+            onPressed: () => showBackupSheet(context),
             icon: Icon(
-              themeMode == ThemeMode.light
-              ? SolarIconsOutline.moon
-              : SolarIconsBold.sun,
+              SolarIconsOutline.cloudStorage,
               size: 20,
               color: theme.colorScheme.onSurface,
             ),
           ),
+          _ThemeToggleButton(
+            isDark: isDark,
+            onToggle: () {
+              ref.read(isDarkModeProvider.notifier).state = isDark
+                  ? ThemeMode.light
+                  : ThemeMode.dark;
+            },
+          ),
         ],
       ),
     );
-  }
-
-  void _toggleTheme(WidgetRef ref) {
-    final themeMode = ref.read(isDarkModeProvider);
-    ref.read(isDarkModeProvider.notifier).state =
-        themeMode == ThemeMode.dark ? ThemeMode.light : ThemeMode.dark;
   }
 
   String _dateLine() {
@@ -124,6 +126,109 @@ class _Header extends ConsumerWidget {
     ];
 
     return '${weekdays[now.weekday - 1]}, ${months[now.month - 1]} ${now.day}';
+  }
+}
+
+class _ThemeToggleButton extends StatefulWidget {
+  const _ThemeToggleButton({required this.isDark, required this.onToggle});
+
+  final bool isDark;
+  final VoidCallback onToggle;
+
+  @override
+  State<_ThemeToggleButton> createState() => _ThemeToggleButtonState();
+}
+
+class _ThemeToggleButtonState extends State<_ThemeToggleButton>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _halo = AnimationController(
+    vsync: this,
+    duration: const Duration(milliseconds: 340),
+  );
+
+  @override
+  void dispose() {
+    _halo.dispose();
+    super.dispose();
+  }
+
+  void _handleTap() {
+    _halo.forward(from: 0);
+    HapticFeedback.lightImpact();
+    widget.onToggle();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.extension<TasklyColors>()!;
+
+    return SizedBox(
+      width: 48,
+      height: 48,
+      child: Stack(
+        alignment: Alignment.center,
+        children: [
+          IgnorePointer(
+            child: AnimatedBuilder(
+              animation: _halo,
+              builder: (context, _) {
+                if (_halo.value == 0 || _halo.value == 1) {
+                  return const SizedBox.shrink();
+                }
+                final eased = Curves.easeOutCubic.transform(_halo.value);
+                return Opacity(
+                  opacity: (1 - eased) * 0.18,
+                  child: Container(
+                    width: 22 + 26 * eased,
+                    height: 22 + 26 * eased,
+                    decoration: BoxDecoration(
+                      color: colors.accent,
+                      shape: BoxShape.circle,
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          IconButton(
+            tooltip: widget.isDark
+                ? 'Switch to light mode'
+                : 'Switch to dark mode',
+            onPressed: _handleTap,
+            icon: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 260),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              transitionBuilder: (child, animation) {
+                final curved = CurvedAnimation(
+                  parent: animation,
+                  curve: Curves.easeOutCubic,
+                );
+                return RotationTransition(
+                  turns: Tween<double>(begin: -0.55, end: 0).animate(curved),
+                  child: ScaleTransition(
+                    scale: Tween<double>(begin: 0.65, end: 1).animate(curved),
+                    child: FadeTransition(
+                      opacity: animation,
+                      child: child,
+                    ),
+                  ),
+                );
+              },
+              child: Icon(
+                widget.isDark
+                    ? SolarIconsBold.sun
+                    : SolarIconsOutline.moon,
+                key: ValueKey(widget.isDark),
+                size: 20,
+                color: theme.colorScheme.onSurface,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

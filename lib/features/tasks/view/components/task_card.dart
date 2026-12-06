@@ -6,6 +6,7 @@ import 'package:the_best_todo/core/theme/taskly_colors.dart';
 import 'package:the_best_todo/features/category/data/category_repository.dart';
 import 'package:the_best_todo/features/category/model/category_palette.dart';
 import 'package:the_best_todo/features/priority/model/priority.dart';
+import 'package:the_best_todo/features/reminders/reminder_format.dart';
 import 'package:the_best_todo/features/tasks/data/task_repository.dart';
 import 'package:the_best_todo/features/tasks/view/components/priority_sheet.dart';
 
@@ -110,25 +111,57 @@ class TaskCard extends ConsumerWidget {
                                   overflow: TextOverflow.ellipsis,
                                 ),
                               ),
-                              if (category != null) ...[
+                              if (category != null ||
+                                  task.reminderAt != null) ...[
                                 const SizedBox(height: 2),
                                 Row(
                                   children: [
-                                    Container(
-                                      width: 7,
-                                      height: 7,
-                                      decoration: BoxDecoration(
-                                        shape: BoxShape.circle,
-                                        color: category.color.categoryColor,
+                                    if (category != null) ...[
+                                      Container(
+                                        width: 7,
+                                        height: 7,
+                                        decoration: BoxDecoration(
+                                          shape: BoxShape.circle,
+                                          color: category.color.categoryColor,
+                                        ),
                                       ),
-                                    ),
-                                    const SizedBox(width: 6),
-                                    Text(
-                                      category.name,
-                                      style: theme.textTheme.bodySmall
-                                          ?.copyWith(
-                                              color: colors.textSecondary),
-                                    ),
+                                      const SizedBox(width: 6),
+                                      Flexible(
+                                        child: Text(
+                                          category.name,
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                  color: colors.textSecondary),
+                                        ),
+                                      ),
+                                    ],
+                                    if (category != null &&
+                                        task.reminderAt != null)
+                                      const SizedBox(width: 10),
+                                    if (task.reminderAt != null) ...[
+                                      Icon(
+                                        SolarIconsOutline.bellBing,
+                                        size: 11,
+                                        color: colors.textSecondary,
+                                      ),
+                                      const SizedBox(width: 3),
+                                      Flexible(
+                                        child: Text(
+                                          formatReminder(
+                                            DateTime.fromMillisecondsSinceEpoch(
+                                              task.reminderAt!,
+                                            ),
+                                          ),
+                                          maxLines: 1,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.bodySmall
+                                              ?.copyWith(
+                                                  color: colors.textSecondary),
+                                        ),
+                                      ),
+                                    ],
                                   ],
                                 ),
                               ],

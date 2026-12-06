@@ -28,10 +28,14 @@ final importantTasksProvider = Provider<List<TaskData>>((ref) {
   return urgent.take(3).toList();
 });
 
-/// Notes, newest first (ids grow with inserts).
+/// Notes, most recently edited first.
 final recentNotesProvider = Provider<List<NoteData>>((ref) {
   final notes = ref.watch(watchNotesProvider).value ?? [];
-  return [...notes]..sort((a, b) => b.id.compareTo(a.id));
+  return [...notes]..sort((a, b) {
+    final byUpdate = b.updatedAt.compareTo(a.updatedAt);
+    if (byUpdate != 0) return byUpdate;
+    return b.id.compareTo(a.id);
+  });
 });
 
 /// Completions across the last 7 days (for the Home overview chip).

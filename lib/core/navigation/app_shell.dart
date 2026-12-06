@@ -3,9 +3,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:the_best_todo/core/navigation/nav_state.dart';
 import 'package:the_best_todo/core/navigation/taskly_nav_bar.dart';
 import 'package:the_best_todo/features/analytics/view/insights_screen.dart';
+import 'package:the_best_todo/features/backup/backup_service.dart';
+import 'package:the_best_todo/features/category/data/category_repository.dart';
 import 'package:the_best_todo/features/category/view/categories_screen.dart';
 import 'package:the_best_todo/features/home/view/home_screen.dart';
+import 'package:the_best_todo/features/notes/data/note_repository.dart';
 import 'package:the_best_todo/features/shared/view/quick_add_sheet.dart';
+import 'package:the_best_todo/features/tasks/data/task_repository.dart';
 import 'package:the_best_todo/features/tasks/view/tasks_screen.dart';
 
 class AppShell extends ConsumerWidget {
@@ -14,6 +18,25 @@ class AppShell extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final index = ref.watch(selectedTabProvider);
+
+    // Snapshot to the persistent backup folder after any data change. The
+    // service refuses to snapshot an empty install, so a reinstall can never
+    // overwrite an older good backup.
+    ref.listen(watchTasksProvider, (previous, next) {
+      if (next.hasValue) {
+        ref.read(backupServiceProvider).scheduleBackup();
+      }
+    });
+    ref.listen(watchNotesProvider, (previous, next) {
+      if (next.hasValue) {
+        ref.read(backupServiceProvider).scheduleBackup();
+      }
+    });
+    ref.listen(watchCategoriesProvider, (previous, next) {
+      if (next.hasValue) {
+        ref.read(backupServiceProvider).scheduleBackup();
+      }
+    });
 
     final screens = [
       const HomeScreen(),
