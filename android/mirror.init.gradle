@@ -1,0 +1,31 @@
+// dl.google.com is unreachable on some networks, which also breaks the
+// Flutter tooling build included by pluginManagement. Prefer the Aliyun
+// Google Maven mirror for every Gradle build in the composite, including
+// the included flutter_tools/gradle build that only declares google().
+def aliyunGoogle = 'https://maven.aliyun.com/repository/google'
+
+def useGoogleMirror = { repositories ->
+    def mirrored = repositories.any { repo ->
+        repo instanceof MavenArtifactRepository &&
+            repo.url.toString().startsWith(aliyunGoogle)
+    }
+    if (mirrored) {
+        return
+    }
+    def mirror = repositories.maven { repo ->
+        repo.name = 'aliyunGoogle'
+        repo.url = aliyunGoogle
+    }
+    repositories.remove(mirror)
+    repositories.addFirst(mirror)
+}
+
+settingsEvaluated { settings ->
+    useGoogleMirror(settings.dependencyResolutionManagement.repositories)
+}
+
+// Older Flutter plugins declare their own buildscript repositories, so mirror
+// them before their build scripts (and plugins) are evaluated.
+gradle.beforeProject { project ->
+    useGoogleMirror(project.buildscript.repositories)
+}

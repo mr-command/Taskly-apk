@@ -1,0 +1,5 @@
+sdk.dir=/home/amin/Android/Sdk
+flutter.sdk=/home/amin/development/flutter/flutter/flutter
+flutter.buildMode=release
+flutter.versionName=1.0.1
+flutter.versionCode=2
